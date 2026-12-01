@@ -10,13 +10,14 @@ editor: visual
 
 ```{r}
 #| label: setup
+#| echo: false
 #| message: false
 #| warning: false
 
 library(tidyverse)
 library(here)
 
-data_path <- here("data", "covhort_extract.csv")
+data_path <- here("data", "raw", "covhort_extract.csv")
 has_data  <- file.exists(data_path)
 
 if (has_data) {
@@ -75,18 +76,30 @@ The data come from the Arizona CoVHORT, a population-based longitudinal cohort o
 
 **Cohort.** The consolidated CoVHORT data (October 2026) include `r fc("surveyed")` participants with at least one survey. After removing `r fc("flagged")` flagged participants and deduplicating infection onsets, `r fc("after_dedup")` remain, and `r fc("covid_pos")` of them had a COVID-19 infection. Only about half are eligible in each post-infection window: `r fc("elig_90_180")` (`r pct_elig("elig_90_180")`) at days 90–180, `r fc("elig_181_365")` (`r pct_elig("elig_181_365")`) at days 181–365, and `r fc("elig_366_548")` (`r pct_elig("elig_366_548")`) at days 366–548. Missing data will therefore be the largest group in several figures, not a side detail.
 
-**Extract.** The extract in `data/` will cover these participants in long format, one row per participant per survey. It has `r show_n(nrow(covhort))` rows, `r show_n(ncol(covhort))` columns, and `r show_n(n_distinct(covhort$participant_id))` unique participants.
+**Extract.** The extract in `data/raw/` covers all participants remaining after deduplication, including those without a recorded infection, in long format, one row per participant per survey. It has `r show_n(nrow(covhort))` rows, `r show_n(ncol(covhort))` columns, and `r show_n(n_distinct(covhort$record_id))` unique participants.
 
-**Symptom coding.** Only about 20 of roughly 50 checklist symptoms were asked on every survey since 2020. These include diarrhea, nausea, and vomiting; abdominal pain, bloating, and constipation were added later. When a symptom was not on a given survey, its value is recorded as 0, so a 0 cannot be read as "absent" on its own. The study team will provide R logic to recode these cases as missing.
+**Symptom coding.** The extract contains `r show_n(sum(startsWith(names(covhort), "symptom___")) - 2)` symptom items (excluding "none" and "other"), and only about 20 were asked on every survey since 2020. Gastrointestinal symptoms are recorded as a single item, with separate items for eating less and weight loss. When a symptom was not on a given survey, its value is recorded as 0, so a 0 cannot be read as "absent" on its own. The study team will provide R logic to recode these cases as missing.
 
 **Index infection.** Each participant's first recorded infection is the index infection, and time is measured in days from it. Later infections appear as a separate "active reinfection".
 
+**Definitions and counting rules.** These rules set how participants are counted in each figure.
+
+-   **PASC classification.** PASC (post-acute sequelae of SARS-CoV-2, i.e., Long COVID) status is assigned by the study team for each window. The extract codes it 0 or 1 at days 90–180 and 0 to 3 in later windows; I am confirming with the study team which codes mark QC1 (participants who skipped many survey items) and re-surge. QC1 is separate from the `r fc("flagged")` flagged participants, who are removed before any figure.
+-   **Symptom coding.** The extract records each symptom as 1 (reported) or 0. Because symptoms not on a survey version are also recorded as 0, they will be recoded as missing using the study team's logic.
+-   **Cohort counts.** Removing the flagged participants from the `r fc("surveyed")` surveyed would leave `r scales::comma(flow$n[flow$step == "surveyed"] - flow$n[flow$step == "flagged"])`, but the flowchart reports `r fc("after_dedup")` after deduplication, a difference of `r scales::comma(flow$n[flow$step == "surveyed"] - flow$n[flow$step == "flagged"] - flow$n[flow$step == "after_dedup"])` participants. I am confirming the source of this difference with the study team and will document it in `data/README.md`.
+-   **Eligible, ineligible, and missing.** Eligibility for each window follows the study team's PASC coding, and Figure 1 shows that breakdown. Figures 2 and 3 include participants eligible at days 90–180. In later windows, "missing" means no usable answer for a symptom, whether the participant was ineligible, did not respond, or was not asked about that symptom.
+-   **Several surveys in one window.** The latest survey in the window sets the symptom state, so the state reflects where the participant ended that window.
+-   **Resolution rule.** Both resolution rules are applied to surveys, not windows. A symptom counts as resolved in a window once the rule has been met at or before that window's latest survey. Figure 3 denominators are participants with a usable answer in that window, and the number is shown on each panel.
+-   **Reinfection.** From the window in which a reinfection occurs, the participant is shown as "active reinfection" and is no longer followed for the index infection.
+-   **Symptoms present before infection.** If the study team confirms a pre-infection indicator (the extract's `control_to_case` may serve this purpose), symptoms reported before infection will be flagged to separate new symptoms from pre-existing ones.
+-   **Simulated data.** A simulated file with the same columns is kept in `data/simulated/`, labeled as simulated, so the scripts can run without the real extract.
+
 | Variable | Type | Description |
-|------------------------|-------------------|-----------------------------|
+|----|----|----|
 | Participant ID | ID | De-identified participant ID |
-| Infection ID and order | ID, ordinal | Each infection and its order for the participant |
+| Infection order | Ordinal | Order of each infection for the participant (`onset_num_derived`) |
 | Days since infection | Numeric | Days from the index infection to each survey |
-| Variant era | Categorical | Infection year or dominant variant period at infection |
+| Infection year | Categorical | Year of the index infection (`onset_year`), used as a proxy for variant era |
 | Symptom indicators | Binary | One per symptom per survey |
 | PASC classification | Categorical | PASC+, PASC−, QC1 (heavy skipper), or re-surge in each window (days 90–180, 181–365, 366–548), with eligibility |
 | Age group | Categorical | Age group at enrollment |
@@ -101,29 +114,26 @@ From these I will derive a post-infection window for each survey and a symptom s
 
 Each figure is built in three steps, all in R:
 
-1.  **Prepare.** `01_clean_data.R` reads the extract in `data/`, recodes symptoms
-    that were not asked as missing, and assigns each survey to a post-infection
-    window and a symptom state.
-2.  **Summarize.** Each figure script counts participants by window, symptom,
-    and state, so the plotted numbers can be checked against a table.
-3.  **Plot.** `ggplot2` (and `ggalluvial` for Figure 2) draws the figures, which
-    are saved to `images/` and reused in the write-up and slides.
+1.  **Prepare.** `01_clean_data.R` reads the extract in `data/`, recodes symptoms that were not asked as missing, and assigns each survey to a post-infection window and a symptom state.
+2.  **Summarize.** Each figure script counts participants by window, symptom, and state, so the plotted numbers can be checked against a table.
+3.  **Plot.** `ggplot2` (and `ggalluvial` for Figure 2) draws the figures, which are saved to `images/` and reused in the write-up and slides.
 
 Running the scripts in numbered order reproduces every figure from the extract.
 
 ## Planned visualizations
 
-**Figure 1: Data completeness (Question 1).** A stacked bar chart of how many of the `r fc("covid_pos")` COVID+ participants are eligible, ineligible, or flagged in each post-infection window. If feasible, a companion panel will show when each followed symptom was on the checklist. The full survey history is too irregular to map completely for this project.
+**Figure 1: Data completeness (Question 1).** A stacked bar chart of how many of the `r fc("covid_pos")` COVID+ participants are eligible, ineligible, or without a PASC classification in each post-infection window. If feasible, a companion panel will show when each followed symptom was on the checklist. The full survey history is too irregular to map completely for this project.
 
-**Figure 2: Symptom transition alluvial (Question 2).** One panel per selected symptom from the consistently asked set (for example fatigue, shortness of breath, loss of smell or taste, and diarrhea), with the post-infection windows on the x-axis. Following Thaweethai et al. (2025), the states are: present; absent, never present; absent, previously present; active reinfection; and missing. This shows resolution, persistence, re-surgence, and dropout in one view.
+**Figure 2: Symptom transition alluvial (Question 2).** One panel per selected symptom from the consistently asked set (for example fatigue, shortness of breath, loss of smell or taste, and gastrointestinal symptoms), with the post-infection windows on the x-axis. Following Thaweethai et al. (2025), the states are: present; absent, never present; absent, previously present; active reinfection; and missing. This shows resolution, persistence, re-surgence, and dropout in one view.
 
-**Figure 3: Resolution comparison (Question 3).** Among participants reporting a symptom at days 90–180, the share still reporting it in each later window, with one line per symptom. Each panel is drawn under two resolution rules: absent at one survey, and absent at two consecutive surveys. Brunet et al. (2026) showed this choice matters: the share unresolved at 24 months rose from 8% to 34.5% under their stricter rule. Small multiples compare vaccination status and variant era.
+**Figure 3: Resolution comparison (Question 3).** Among participants reporting a symptom at days 90–180, the share still reporting it in each later window, with one line per symptom. It uses small multiples of line charts, with one panel per resolution rule so the rules can be compared side by side: absent at one survey, and absent at two consecutive surveys. Brunet et al. (2026) showed this choice matters: the share unresolved at 24 months rose from 8% to 34.5% under their stricter rule. Small multiples compare vaccination status and variant era.
 
 **Anticipated limitations.**
 
 - Participants who stop responding may differ from those who stay, so shares in later windows describe responders, not the whole cohort. Figure 2 keeps "missing" visible for this reason.
 - Subgroup panels in Figure 3 will be dropped or combined when fewer than 20 participants report a symptom at days 90–180, because shares from small groups swing widely.
 - Symptoms are self-reported, and question framing changed across survey versions.
+-   Symptoms reported after day 90 may come from other illnesses (such as flu) or other conditions, not Long COVID. The figures cannot fully separate these causes.
 
 ## Self-learned element
 
@@ -134,12 +144,12 @@ The `ggalluvial` package, which was not covered in class. This includes reshapin
 I am completing this project individually, so every task is assigned to me. This table will be updated at least weekly.
 
 | Task Name | Status | Assignee | Due | Priority | Summary |
-|------------|------------|------------|------------|------------|------------|
+|----|----|----|----|----|----|
 | Set up repo | Done | Chidera | Nov 13 | High | Create repo from template; add folders with READMEs |
 | Draft proposal | Done | Chidera | Nov 16 | High | Proposal ready for peer review |
 | Revise proposal | Not started | Chidera | Nov 17 | High | Address peer review; close issues by commit |
 | Request data | Waiting on study team | Chidera | Nov 20 | High | Receive extract; meet the study team to review definitions and recoding logic |
-| Draft code on simulated data | Not started | Chidera | Nov 20 | Moderate | If the extract is delayed, write scripts against a small simulated file with the same columns; delete it once real data arrive |
+| Draft code on simulated data | Not started | Chidera | Nov 20 | Moderate | If the extract is delayed, write scripts against a small simulated file with the same columns; keep it in `data/simulated/`, labeled as simulated, so the scripts run without the real extract |
 | Codebook | Not started | Chidera | Nov 21 | High | Document every variable in data/README.md |
 | Clean data | Not started | Chidera | Nov 24 | High | Apply index-infection rule; recode not-asked symptoms; build windows and states |
 | Figure 1 | Not started | Chidera | Nov 25 | High | Data completeness by window |
@@ -163,7 +173,9 @@ Project-02-Ejike/
 ├── _extra/                   # extra files from the course template
 ├── data/
 │   ├── README.md             # codebook
-│   └── covhort_extract.csv   # de-identified extract
+│   ├── raw/                  # extract as received from the study team
+│   ├── processed/            # cleaned data written by 01_clean_data.R
+│   └── simulated/            # simulated file with the same columns, labeled as simulated
 ├── scripts/
 │   ├── README.md
 │   ├── 01_clean_data.R
@@ -199,7 +211,4 @@ Thaweethai T, Donohue SE, Martin JN, et al. Long COVID trajectories in the prosp
 
 ## AI use disclosure
 
-I used Claude Opus 5.5 (Anthropic) to help edit and restructure this proposal and to format the R setup code and tables
-The research questions, study design, choice of
-dataset, and planned visualizations are my own and build on my dissertation
-work. I reviewed all AI-assisted text and am responsible for the final content.
+I used Claude Opus 5.5 (Anthropic) to help edit and restructure this proposal and to format the R setup code and tables. The research questions, study design, choice of dataset, and planned visualizations are my own and build on my dissertation work. I reviewed all AI-assisted text and am responsible for the final content.

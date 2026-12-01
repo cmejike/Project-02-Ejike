@@ -24,41 +24,6 @@ ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
 }
-
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-{ counter-reset: source-line 0; }
-pre.numberSource code > span
-{ position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-{ content: counter(source-line);
-position: relative; left: -1em; text-align: right; vertical-align: baseline;
-border: none; display: inline-block;
--webkit-touch-callout: none; -webkit-user-select: none;
--khtml-user-select: none; -moz-user-select: none;
--ms-user-select: none; user-select: none;
-padding: 0 4px; width: 4em;
-}
-pre.numberSource { margin-left: 3em; padding-left: 4px; }
-div.sourceCode
-{ }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
@@ -2235,40 +2200,6 @@ vertical-align: -.125em;
 </header>
 
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>data_path <span class="ot">&lt;-</span> <span class="fu">here</span>(<span class="st">&quot;data&quot;</span>, <span class="st">&quot;covhort_extract.csv&quot;</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>has_data  <span class="ot">&lt;-</span> <span class="fu">file.exists</span>(data_path)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (has_data) {</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  covhort <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(data_path)</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Inline helper: formats a number from the extract, or says it is pending.</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># R only evaluates `x` when it is used, so show_n(nrow(covhort)) is safe</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co"># even before `covhort` exists.</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>show_n <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (has_data) scales<span class="sc">::</span><span class="fu">comma</span>(x) <span class="cf">else</span> <span class="st">&quot;[pending]&quot;</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Cohort counts from the study team&#39;s consolidated flowchart (October 2026).</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Stored here so the text below pulls every number from code.</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>flow <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">step =</span> <span class="fu">c</span>(<span class="st">&quot;surveyed&quot;</span>, <span class="st">&quot;flagged&quot;</span>, <span class="st">&quot;after_dedup&quot;</span>, <span class="st">&quot;covid_pos&quot;</span>,</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>           <span class="st">&quot;elig_90_180&quot;</span>, <span class="st">&quot;elig_181_365&quot;</span>, <span class="st">&quot;elig_366_548&quot;</span>),</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">n    =</span> <span class="fu">c</span>(<span class="dv">9980</span>, <span class="dv">672</span>, <span class="dv">9135</span>, <span class="dv">5033</span>, <span class="dv">2474</span>, <span class="dv">2829</span>, <span class="dv">2479</span>)</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Count for one flowchart step, with a thousands separator</span></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>fc <span class="ot">&lt;-</span> <span class="cf">function</span>(s) scales<span class="sc">::</span><span class="fu">comma</span>(flow<span class="sc">$</span>n[flow<span class="sc">$</span>step <span class="sc">==</span> s])</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Share of COVID+ participants eligible in a post-infection window</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>pct_elig <span class="ot">&lt;-</span> <span class="cf">function</span>(s) {</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  scales<span class="sc">::</span><span class="fu">percent</span>(flow<span class="sc">$</span>n[flow<span class="sc">$</span>step <span class="sc">==</span> s] <span class="sc">/</span> flow<span class="sc">$</span>n[flow<span class="sc">$</span>step <span class="sc">==</span> <span class="st">&quot;covid_pos&quot;</span>])</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 <section id="high-level-goal" class="level2">
 <h2 class="anchored" data-anchor-id="high-level-goal">High-level goal</h2>
 <p>Use visualization to show how individual Long COVID symptoms persist, resolve, and return over time in a population-based cohort, and how missing surveys and a changing symptom checklist shape what those patterns can mean.</p>
@@ -2295,14 +2226,26 @@ vertical-align: -.125em;
 <p><strong>Please note!</strong> De-identified data extract from the study team has been requested but not yet received. Until it is received and in the data folder, inline values that come from it print “[pending]” in this project proposal document.</p>
 <p>The data come from the Arizona CoVHORT, a population-based longitudinal cohort of adults in Arizona launched in May 2020 (Catalfamo et al., 2021). Participants were recruited statewide through testing sites, public health case investigations, and clinic partnerships, so most cases were never hospitalized. They complete quarterly REDCap surveys that include a symptom checklist (Pogreba Brown et al., 2025). I chose this dataset because it is the basis of my dissertation, it follows the same people for several years, and it measures the same symptoms repeatedly, which suits questions about change over time. Use of the de-identified extract in this public repository has been approved by the study PI, the data manager, and the course instructor.</p>
 <p><strong>Cohort.</strong> The consolidated CoVHORT data (October 2026) include 9,980 participants with at least one survey. After removing 672 flagged participants and deduplicating infection onsets, 9,135 remain, and 5,033 of them had a COVID-19 infection. Only about half are eligible in each post-infection window: 2,474 (49%) at days 90–180, 2,829 (56%) at days 181–365, and 2,479 (49%) at days 366–548. Missing data will therefore be the largest group in several figures, not a side detail.</p>
-<p><strong>Extract.</strong> The extract in <code>data/</code> will cover these participants in long format, one row per participant per survey. It has [pending] rows, [pending] columns, and [pending] unique participants.</p>
-<p><strong>Symptom coding.</strong> Only about 20 of roughly 50 checklist symptoms were asked on every survey since 2020. These include diarrhea, nausea, and vomiting; abdominal pain, bloating, and constipation were added later. When a symptom was not on a given survey, its value is recorded as 0, so a 0 cannot be read as “absent” on its own. The study team will provide R logic to recode these cases as missing.</p>
+<p><strong>Extract.</strong> The extract in <code>data/raw/</code> covers all participants remaining after deduplication, including those without a recorded infection, in long format, one row per participant per survey. It has 66,808 rows, 64 columns, and 9,135 unique participants.</p>
+<p><strong>Symptom coding.</strong> The extract contains 41 symptom items (excluding “none” and “other”), and only about 20 were asked on every survey since 2020. Gastrointestinal symptoms are recorded as a single item, with separate items for eating less and weight loss. When a symptom was not on a given survey, its value is recorded as 0, so a 0 cannot be read as “absent” on its own. The study team will provide R logic to recode these cases as missing.</p>
 <p><strong>Index infection.</strong> Each participant’s first recorded infection is the index infection, and time is measured in days from it. Later infections appear as a separate “active reinfection”.</p>
+<p><strong>Definitions and counting rules.</strong> These rules set how participants are counted in each figure.</p>
+<ul>
+<li><strong>PASC classification.</strong> PASC (post-acute sequelae of SARS-CoV-2, i.e., Long COVID) status is assigned by the study team for each window. The extract codes it 0 or 1 at days 90–180 and 0 to 3 in later windows; I am confirming with the study team which codes mark QC1 (participants who skipped many survey items) and re-surge. QC1 is separate from the 672 flagged participants, who are removed before any figure.</li>
+<li><strong>Symptom coding.</strong> The extract records each symptom as 1 (reported) or 0. Because symptoms not on a survey version are also recorded as 0, they will be recoded as missing using the study team’s logic.</li>
+<li><strong>Cohort counts.</strong> Removing the flagged participants from the 9,980 surveyed would leave 9,308, but the flowchart reports 9,135 after deduplication, a difference of 173 participants. I am confirming the source of this difference with the study team and will document it in <code>data/README.md</code>.</li>
+<li><strong>Eligible, ineligible, and missing.</strong> Eligibility for each window follows the study team’s PASC coding, and Figure 1 shows that breakdown. Figures 2 and 3 include participants eligible at days 90–180. In later windows, “missing” means no usable answer for a symptom, whether the participant was ineligible, did not respond, or was not asked about that symptom.</li>
+<li><strong>Several surveys in one window.</strong> The latest survey in the window sets the symptom state, so the state reflects where the participant ended that window.</li>
+<li><strong>Resolution rule.</strong> Both resolution rules are applied to surveys, not windows. A symptom counts as resolved in a window once the rule has been met at or before that window’s latest survey. Figure 3 denominators are participants with a usable answer in that window, and the number is shown on each panel.</li>
+<li><strong>Reinfection.</strong> From the window in which a reinfection occurs, the participant is shown as “active reinfection” and is no longer followed for the index infection.</li>
+<li><strong>Symptoms present before infection.</strong> If the study team confirms a pre-infection indicator (the extract’s <code>control_to_case</code> may serve this purpose), symptoms reported before infection will be flagged to separate new symptoms from pre-existing ones.</li>
+<li><strong>Simulated data.</strong> A simulated file with the same columns is kept in <code>data/simulated/</code>, labeled as simulated, so the scripts can run without the real extract.</li>
+</ul>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
-<col style="width: 26%">
-<col style="width: 40%">
+<col style="width: 33%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -2318,9 +2261,9 @@ vertical-align: -.125em;
 <td>De-identified participant ID</td>
 </tr>
 <tr class="even">
-<td>Infection ID and order</td>
-<td>ID, ordinal</td>
-<td>Each infection and its order for the participant</td>
+<td>Infection order</td>
+<td>Ordinal</td>
+<td>Order of each infection for the participant (<code>onset_num_derived</code>)</td>
 </tr>
 <tr class="odd">
 <td>Days since infection</td>
@@ -2328,9 +2271,9 @@ vertical-align: -.125em;
 <td>Days from the index infection to each survey</td>
 </tr>
 <tr class="even">
-<td>Variant era</td>
+<td>Infection year</td>
 <td>Categorical</td>
-<td>Infection year or dominant variant period at infection</td>
+<td>Year of the index infection (<code>onset_year</code>), used as a proxy for variant era</td>
 </tr>
 <tr class="odd">
 <td>Symptom indicators</td>
@@ -2383,14 +2326,15 @@ vertical-align: -.125em;
 </section>
 <section id="planned-visualizations" class="level2">
 <h2 class="anchored" data-anchor-id="planned-visualizations">Planned visualizations</h2>
-<p><strong>Figure 1: Data completeness (Question 1).</strong> A stacked bar chart of how many of the 5,033 COVID+ participants are eligible, ineligible, or flagged in each post-infection window. If feasible, a companion panel will show when each followed symptom was on the checklist. The full survey history is too irregular to map completely for this project.</p>
-<p><strong>Figure 2: Symptom transition alluvial (Question 2).</strong> One panel per selected symptom from the consistently asked set (for example fatigue, shortness of breath, loss of smell or taste, and diarrhea), with the post-infection windows on the x-axis. Following Thaweethai et al. (2025), the states are: present; absent, never present; absent, previously present; active reinfection; and missing. This shows resolution, persistence, re-surgence, and dropout in one view.</p>
-<p><strong>Figure 3: Resolution comparison (Question 3).</strong> Among participants reporting a symptom at days 90–180, the share still reporting it in each later window, with one line per symptom. Each panel is drawn under two resolution rules: absent at one survey, and absent at two consecutive surveys. Brunet et al. (2026) showed this choice matters: the share unresolved at 24 months rose from 8% to 34.5% under their stricter rule. Small multiples compare vaccination status and variant era.</p>
+<p><strong>Figure 1: Data completeness (Question 1).</strong> A stacked bar chart of how many of the 5,033 COVID+ participants are eligible, ineligible, or without a PASC classification in each post-infection window. If feasible, a companion panel will show when each followed symptom was on the checklist. The full survey history is too irregular to map completely for this project.</p>
+<p><strong>Figure 2: Symptom transition alluvial (Question 2).</strong> One panel per selected symptom from the consistently asked set (for example fatigue, shortness of breath, loss of smell or taste, and gastrointestinal symptoms), with the post-infection windows on the x-axis. Following Thaweethai et al. (2025), the states are: present; absent, never present; absent, previously present; active reinfection; and missing. This shows resolution, persistence, re-surgence, and dropout in one view.</p>
+<p><strong>Figure 3: Resolution comparison (Question 3).</strong> Among participants reporting a symptom at days 90–180, the share still reporting it in each later window, with one line per symptom. It uses small multiples of line charts, with one panel per resolution rule so the rules can be compared side by side: absent at one survey, and absent at two consecutive surveys. Brunet et al. (2026) showed this choice matters: the share unresolved at 24 months rose from 8% to 34.5% under their stricter rule. Small multiples compare vaccination status and variant era.</p>
 <p><strong>Anticipated limitations.</strong></p>
 <ul>
 <li>Participants who stop responding may differ from those who stay, so shares in later windows describe responders, not the whole cohort. Figure 2 keeps “missing” visible for this reason.</li>
 <li>Subgroup panels in Figure 3 will be dropped or combined when fewer than 20 participants report a symptom at days 90–180, because shares from small groups swing widely.</li>
 <li>Symptoms are self-reported, and question framing changed across survey versions.</li>
+<li>Symptoms reported after day 90 may come from other illnesses (such as flu) or other conditions, not Long COVID. The figures cannot fully separate these causes.</li>
 </ul>
 </section>
 <section id="self-learned-element" class="level2">
@@ -2458,7 +2402,7 @@ vertical-align: -.125em;
 <td>Chidera</td>
 <td>Nov 20</td>
 <td>Moderate</td>
-<td>If the extract is delayed, write scripts against a small simulated file with the same columns; delete it once real data arrive</td>
+<td>If the extract is delayed, write scripts against a small simulated file with the same columns; keep it in <code>data/simulated/</code>, labeled as simulated, so the scripts run without the real extract</td>
 </tr>
 <tr class="even">
 <td>Codebook</td>
@@ -2540,7 +2484,9 @@ vertical-align: -.125em;
 ├── _extra/                   # extra files from the course template
 ├── data/
 │   ├── README.md             # codebook
-│   └── covhort_extract.csv   # de-identified extract
+│   ├── raw/                  # extract as received from the study team
+│   ├── processed/            # cleaned data written by 01_clean_data.R
+│   └── simulated/            # simulated file with the same columns, labeled as simulated
 ├── scripts/
 │   ├── README.md
 │   ├── 01_clean_data.R
@@ -2567,7 +2513,7 @@ vertical-align: -.125em;
 </section>
 <section id="ai-use-disclosure" class="level2">
 <h2 class="anchored" data-anchor-id="ai-use-disclosure">AI use disclosure</h2>
-<p>I used Claude Opus 5.5 (Anthropic) to help edit and restructure this proposal and to format the R setup code and tables The research questions, study design, choice of dataset, and planned visualizations are my own and build on my dissertation work. I reviewed all AI-assisted text and am responsible for the final content.</p>
+<p>I used Claude Opus 5.5 (Anthropic) to help edit and restructure this proposal and to format the R setup code and tables. The research questions, study design, choice of dataset, and planned visualizations are my own and build on my dissertation work. I reviewed all AI-assisted text and am responsible for the final content.</p>
 </section>
 
 </main>
