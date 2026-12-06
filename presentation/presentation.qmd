@@ -1,0 +1,417 @@
+---
+pagetitle: "Which Long COVID symptoms linger?"
+author: "Chidera Ejike"
+date: "December 7, 2026"
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    width: 1600
+    height: 900
+    margin: 0
+    center: false
+    slide-number: c
+    transition: fade
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(here)
+
+participants <- read_csv(here("data", "processed", "participants.csv"), show_col_types = FALSE)
+states       <- read_csv(here("data", "processed", "symptom_states.csv"), show_col_types = FALSE)
+
+n_all      <- nrow(participants)
+n_infected <- sum(participants$has_onset1)
+n_eligible <- sum(participants$has_onset1 & participants$elig_90_180 == 1, na.rm = TRUE)
+
+# People without fatigue at days 90-180 who reported it later
+fatigue_new <- states |>
+  filter(symptom == "Fatigue") |>
+  group_by(record_id) |>
+  filter(any(window == "Days 90-180" & str_starts(state, "Absent"))) |>
+  summarise(later = any(window %in% c("Days 181-365", "Days 366-548") & state == "Present")) |>
+  summarise(pct = mean(later)) |>
+  pull(pct)
+
+# Re-run the figure scripts to get the numbers behind each figure
+# (save_fig is replaced with a no-op so rendering the slides doesn't rewrite the PNGs)
+run_fig_script <- function(file) {
+  env <- new.env()
+  env$save_fig <- function(...) invisible(NULL)
+  capture.output(sys.source(here("scripts", file), envir = env))
+  env
+}
+fig1 <- run_fig_script("02_fig_completeness.R")
+fig3 <- run_fig_script("04_fig_resolution.R")
+
+# Figure 1a: share per window and status
+share <- function(w, s) {
+  fig1$plot_a |> filter(str_detect(window, w), status == s) |> pull(pct)
+}
+ans_first  <- share("90-180", "Answered a survey")
+ans_last   <- share("366-548", "Answered a survey")
+reinf_last <- share("366-548", "Reinfected before window")
+
+# Figure 1b: checklist size over time
+n_at <- fig1$n_at
+n_sep20   <- n_at("2020-09-30")
+n_late20  <- n_at("2020-12-31") - n_sep20
+n_late23  <- n_at("2023-12-31") - n_at("2021-12-31")
+
+# Figure 3: share resolved by days 366-548 (strict rule)
+rank <- fig3$ranking
+r_of <- function(s) rank$`r_366-548`[rank$symptom == s]
+slow <- rank |> slice_min(`r_366-548`, n = 4)
+fast <- rank |> slice_max(`r_366-548`, n = 2)
+
+fmt <- function(x) scales::comma(x)
+pct <- function(x) scales::percent(x, accuracy = 1)
+rng <- function(x) paste0(round(100 * min(x)), "-", pct(max(x)))
+```
+
+## {.dark .full}
+
+<img class="bleed" src="../images/slides/title_virus_niaid.jpg" alt="Microscope image of coronavirus particles">
+<div class="bleed-fade" style="left:800px"></div>
+
+::: {.left-col style="top:150px"}
+[INFO 526 · Project 2]{.kicker}
+
+[Which Long COVID symptoms linger?]{.title-big}
+
+[Symptom transitions in the Arizona CoVHORT]{.title-sub}
+:::
+
+::: {.left-col .title-meta style="top:690px"}
+Chidera Ejike<br>INFO 526: Data Visualization<br>December 7, 2026
+:::
+
+[Photo: NIAID on Unsplash]{.credit}
+
+::: notes
+Today I'll show a first visual look at the data behind Aim 1 of my dissertation: which Long COVID symptoms resolve, how quickly, and how much the data let us follow people over time.
+:::
+
+## {.dark .full}
+
+<img class="bleed" src="../images/slides/contents_body_tromeur.jpg" alt="Illustration of a human body with the gut highlighted" style="width:640px">
+<div class="bleed-fade" style="left:960px"></div>
+
+::: {.left-col style="top:70px; width:900px"}
+[Contents]{style="font-size:1.6em; font-weight:700"}
+
+<div class="toc" style="margin-top:60px">
+<span class="n">01</span><span>Background</span><span class="d">Why look first</span>
+<span class="n">02</span><span>Data</span><span class="d">The Arizona CoVHORT</span>
+<span class="n">03</span><span>Completeness</span><span class="d">RQ1: who is followed</span>
+<span class="n">04</span><span>Transitions</span><span class="d">RQ2: where they go</span>
+<span class="n">05</span><span>Resolution</span><span class="d">RQ3: which last</span>
+<span class="n">06</span><span>Explorer</span><span class="d">Demo and next steps</span>
+</div>
+:::
+
+[Image: Julien Tromeur on Unsplash]{.credit}
+
+::: notes
+Six parts: background, the data, then one part per research question, and the explorer app with what this means for Aim 1.
+:::
+
+## {.dark .full}
+
+::: {.left-col style="top:170px"}
+[01.]{.div-num}
+
+[Background]{.div-title}
+
+[Why look at the data before modeling Long COVID recovery]{.div-sub}
+:::
+
+<img class="comic" src="../images/slides/comic1_pima.png" alt="Comic: when COVID turns into Long COVID over time">
+
+[Illustration: Pima County]{.credit}
+
+::: notes
+We know Long COVID has many symptoms, but much less about how each one resolves.
+:::
+
+## Research questions
+
+[Background]{.eyebrow}
+
+::: cards
+::: card
+[01]{.n}
+
+[How complete are the data?]{.t}
+
+[How much do missing surveys and checklist changes limit what can be followed?]{.b}
+:::
+
+::: card
+[02]{.n}
+
+[How do symptoms move?]{.t}
+
+[Between present, absent and missing over time since infection.]{.b}
+:::
+
+::: card
+[03]{.n}
+
+[Do symptoms resolve at different speeds?]{.t}
+
+[Among participants who reported each symptom at 3-6 months.]{.b}
+:::
+:::
+
+[Long COVID: symptoms that persist or begin after infection and last at least 2 months (WHO). Descriptive only: a first visual look at dissertation Aim 1, with no causal claims.]{.source style="left:96px"}
+
+::: notes
+Long COVID is a heterogeneous, multisystem condition. In this project, as in Aim 1, a symptom counts if it is reported 90-180 days after infection, which is why the first window starts at day 90. Question 1 comes first because it decides whether the transitions in questions 2 and 3 can be trusted.
+:::
+
+## Data and definitions
+
+[Data]{.eyebrow}
+
+<table class="defs">
+<tr><td>Cohort</td><td>Arizona CoVHORT: `r fmt(n_all)` participants, quarterly surveys since May 2020</td></tr>
+<tr><td>Infected</td><td>`r fmt(n_infected)` with a recorded first infection</td></tr>
+<tr><td>Eligible</td><td>`r fmt(n_eligible)` eligible at days 90-180 (study team's definition)</td></tr>
+<tr><td>Time zero</td><td>First recorded infection; windows at days 90-180, 181-365, 366-548</td></tr>
+<tr><td>Present</td><td>Symptom reported on any survey in the window</td></tr>
+<tr><td>Resolved</td><td>Absent on two consecutive surveys at least 60 days apart</td></tr>
+<tr><td>Reinfection</td><td>Follow-up ends at the last survey before a reinfection</td></tr>
+</table>
+
+[Source: Arizona CoVHORT, de-identified extract, 2020-2026]{.source}
+
+::: notes
+De-identified extract from the study team. We follow each person's first infection, not their best-documented one, because choosing by completeness would select on the outcome. 183 people with only later infections are excluded. Figures 2 and 3 use the study team's eligibility definition, which is stricter than 'answered a survey'.
+:::
+
+## {.dark .full}
+
+::: {.left-col style="top:170px"}
+[02.]{.div-num}
+
+[Findings]{.div-title}
+
+[Completeness, transitions and resolution]{.div-sub}
+:::
+
+<img class="comic" src="../images/slides/comic2_pima.png" alt="Comic: when Long COVID sticks around">
+
+[Illustration: Pima County]{.credit}
+
+::: notes
+Now the three research questions, one figure each.
+:::
+
+## Only about half can be followed in each window
+
+[RQ1 · Completeness]{.eyebrow}
+
+::: figbox
+![](../images/fig1a_followup.png){fig-alt="Stacked bars: share of infected participants who answered a survey, had no survey, or were reinfected, in each window"}
+
+::: side
+[Key points]{.side-title}
+
+- `r pct(ans_first)` answered a survey at days 90-180
+- `r pct(ans_last)` at days 366-548
+- `r pct(reinf_last)` reinfected by the last window
+- Missing stays visible in every later figure
+:::
+:::
+
+[Source: Arizona CoVHORT, de-identified extract, 2020-2026]{.source}
+
+::: notes
+Roughly 45 to 50 percent have no survey in a given window. We don't know why people stop answering, so the bias could go either way: recovered people may drop out, or people too sick to respond.
+:::
+
+## The symptom checklist grew over time
+
+[RQ1 · Completeness]{.eyebrow}
+
+::: figbox
+![](../images/fig1b_checklist.png){fig-alt="Step chart of the number of symptoms on the survey checklist over time"}
+
+::: side
+[Key points]{.side-title}
+
+- `r n_sep20` symptoms by Sept 2020
+- +`r n_late20` in late 2020 (e.g. brain fog)
+- +`r n_late23` in late 2023 (e.g. malaise)
+- Not asked = missing, not absent
+:::
+:::
+
+[Source: Arizona CoVHORT, de-identified extract, 2020-2026]{.source}
+
+::: notes
+A symptom not on the checklist is still recorded as 0. Until the study team's recoding logic arrives, a 0 before anyone ever reported that symptom is treated as missing. That stand-in can only discard data, never create false recoveries. Symptoms added in 2023 have too few people to follow.
+:::
+
+## Where symptoms reported at 3-6 months go
+
+[RQ2 · Transitions]{.eyebrow}
+
+![](../images/fig2_alluvial.png){.wide-fig fig-alt="Alluvial plots for five symptoms showing movement between present, absent, missing and censored across three windows"}
+
+[Symptoms also appear later: `r pct(fatigue_new)` of people without fatigue at days 90-180 reported it in a later window.]{.note}
+
+[Source: Arizona CoVHORT, de-identified extract, 2020-2026]{.source}
+
+::: notes
+Each panel follows people who had the symptom at 3-6 months. Orange is present, blue is absent, grey is missing, dark grey is censored at reinfection. Anxiety and GI symptoms keep much more orange than loss of smell or taste. Self-learned element: the ggalluvial package.
+:::
+
+## Symptoms differ in how quickly they resolve
+
+[RQ3 · Resolution]{.eyebrow}
+
+::: figbox
+![](../images/fig3_ranking.png){fig-alt="Dot chart of the share of participants whose symptom resolved by days 181-365 and 366-548, for 20 symptoms"}
+
+::: side
+[Key points]{.side-title}
+
+- Slowest: `r str_to_lower(paste(slow$symptom, collapse = ", "))` (`r rng(slow[["r_366-548"]])`)
+- Fastest: `r str_to_lower(paste(fast$symptom, collapse = ", "))` (`r rng(fast[["r_366-548"]])`)
+- Fatigue: `r pct(r_of("Fatigue"))`
+- The rule matters: see demo
+:::
+:::
+
+[Source: Arizona CoVHORT, de-identified extract, 2020-2026]{.source}
+
+::: notes
+Light dot is resolved by days 181-365, dark dot by days 366-548. Resolved means absent on two consecutive surveys at least 60 days apart. Acute symptoms reach over 90 percent; tinnitus, anxiety, joint pain and GI symptoms reach only 53 to 57 percent, so nearly half still have them after a year.
+:::
+
+## {.dark .full}
+
+::: {.left-col style="top:170px"}
+[03.]{.div-num}
+
+[Explorer and next steps]{.div-title}
+
+[An interactive look at the same data, and what it means for Aim 1]{.div-sub}
+:::
+
+<img class="comic" src="../images/slides/comic3_pima.png" alt="Comic: Long COVID and the sons of illness">
+
+[Illustration: Pima County]{.credit}
+
+::: notes
+To make the definitions tangible, I built a small Shiny app on the same data.
+:::
+
+## LC Symptom Explorer
+
+[Explorer]{.eyebrow}
+
+::: figbox
+<video data-autoplay controls muted src="../images/app_demo.mp4" style="width:100%; border-radius:10px;"></video>
+
+::: side
+[What it shows]{.side-title}
+
+- Pick any symptom
+- Switch the resolution rule
+- Change the spacing: 0-90 days
+- Same data and Aim 1 definitions
+:::
+:::
+
+[Shiny app (R): app/app.R in the project repo]{.source}
+
+::: notes
+The video plays automatically (55 seconds, no sound). Narrate it:
+
+- 0-5 s, fatigue transitions
+- 5-14 s, anxiety (23% still report it) then loss of smell (8%)
+- 15-21 s, every symptom under the strict rule
+- 21-26 s, lenient rule: fatigue jumps from 61% to 92% resolved
+- 26-37 s, spacing slider at 0 then 90 days
+- then the data completeness and definitions tabs
+:::
+
+## Limitations
+
+[Limitations]{.eyebrow}
+
+::: rows
+::: row
+[01]{.n} [Missing surveys]{.t} [About half of each window; the direction of bias depends on why people leave]{.b}
+:::
+::: row
+[02]{.n} [Checklist changes]{.t} [Dates are a stand-in until the study team's recoding logic arrives]{.b}
+:::
+::: row
+[03]{.n} [Reinfection]{.t} [Undetected ones may inflate persistence; recorded ones may remove people still symptomatic]{.b}
+:::
+::: row
+[04]{.n} [Descriptive only]{.t} [Self-reported symptoms; no causal claims]{.b}
+:::
+:::
+
+[Analysis in R: tidyverse, ggalluvial, Shiny]{.source}
+
+::: notes
+Keep reinfection's two biases separate: undetected reinfections affect people still followed, while recorded reinfections affect who gets censored.
+:::
+
+## What this means for Aim 1
+
+[Next steps]{.eyebrow}
+
+::: {.rows .lined}
+::: row
+[01]{.n} [Definition]{.t} [Strict resolution rule as primary; lenient rule as a sensitivity analysis]{.b}
+:::
+::: row
+[02]{.n} [Time zero]{.t} [First recorded infection; follow-up ends at reinfection]{.b}
+:::
+::: row
+[03]{.n} [Missing data]{.t} [Weighting for dropout and censoring (IPCW)]{.b}
+:::
+::: row
+[04]{.n} [Data]{.t} [Study team's symptom recoding logic and checklist dates]{.b}
+:::
+:::
+
+[AI disclosure: Claude Opus 5.5 (Anthropic) assisted with code, figure design and editing; I reviewed and approved all analysis decisions.]{.source style="left:96px"}
+
+::: notes
+This project changed Aim 1: how resolution is defined, and how missing data are handled, matter as much as the symptom itself.
+:::
+
+## {.dark .full}
+
+<img class="bleed" src="../images/slides/thanks_body_tromeur.jpg" alt="Illustration of a human body with the gut highlighted">
+<div class="bleed-fade" style="left:800px"></div>
+
+::: {.left-col style="top:210px"}
+[Thank you]{.title-big style="font-size:2.6em"}
+
+[Questions and discussion]{style="color:#d9a3c7; font-size:1.6em; font-weight:700"}
+:::
+
+::: {.left-col .title-meta style="top:640px; font-size:0.85em"}
+Chidera Ejike<br>cmejike@arizona.edu<br>github.com/cmejike/Project-02-Ejike
+:::
+
+[Image: Julien Tromeur on Unsplash]{.credit}
+
+::: notes
+Thank you. Happy to take questions, or to open the explorer for any symptom you're curious about.
+:::
