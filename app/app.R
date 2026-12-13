@@ -42,7 +42,7 @@ answered <- surveys |>
   left_join(select(items, item, symptom), by = "item") |>
   arrange(symptom, record_id, days_from_infection)
 
-# Qualifying = reported at days 90-180 [B1]; keep symptoms with enough people
+# Qualifying = reported at days 90-180; keep symptoms with enough people
 qualifying <- answered |>
   filter(value == 1, days_from_infection >= 90, days_from_infection <= 180) |>
   group_by(symptom, record_id) |>
@@ -95,7 +95,7 @@ resolution_shares <- function(min_gap) {
     filter(n >= MIN_N)
 }
 
-# ---- Symptom states per window for the alluvial [B1, D1] ---------------------
+# ---- Symptom states per window for the alluvial ---------------------
 symptom_states <- function(sym) {
   q <- qualifying |> filter(symptom == sym)
   answered |>

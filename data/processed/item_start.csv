@@ -1,0 +1,42 @@
+item,symptom,item_start,last_survey
+symptom___aches,Body aches,2020-05-28,2026-11-16
+symptom___anxious,Anxiety,2020-07-11,2026-11-16
+symptom___bone_nerve_pain,Bone or nerve pain,2020-05-31,2026-11-16
+symptom___bruise_or_bleed,Bruising or bleeding,2023-10-01,2026-11-16
+symptom___chest,Chest pain or tightness,2020-05-28,2026-11-16
+symptom___chills,Chills,2020-05-29,2026-11-16
+symptom___cold,Cold-like symptoms,2020-05-28,2026-11-16
+symptom___conjunctivitis,Conjunctivitis,2020-06-17,2026-11-16
+symptom___cough,Cough,2020-05-28,2026-11-16
+symptom___depression,Depression,2023-09-11,2026-11-16
+symptom___dizziness,Dizziness,2020-10-31,2026-11-16
+symptom___eat_more,Eating more,2023-09-12,2026-11-16
+symptom___ed,Erectile dysfunction,2023-09-10,2026-11-16
+symptom___edema,Swelling (edema),2025-11-12,2026-11-16
+symptom___fatigue,Fatigue,2020-05-28,2026-11-16
+symptom___fever,Fever,2020-05-28,2026-11-16
+symptom___fog,Brain fog,2020-10-31,2026-11-16
+symptom___gastro,Gastrointestinal symptoms,2020-05-28,2026-11-16
+symptom___gastro_eat_less,Eating less,2020-10-31,2026-11-16
+symptom___gastro_weight_loss,Weight loss,2023-09-09,2026-11-16
+symptom___hair,Hair loss,2021-08-28,2026-11-16
+symptom___hbp,High blood pressure,2020-11-01,2026-11-16
+symptom___headache,Headache,2020-05-28,2026-11-16
+symptom___heartrate,Heart rate changes,2020-10-31,2026-11-16
+symptom___insomnia,Insomnia,2020-07-11,2026-11-16
+symptom___joint_pain_etc,Joint pain,2020-10-01,2026-11-16
+symptom___loss_speech_movement,Loss of speech or movement,2020-07-14,2026-11-16
+symptom___menstrual,Menstrual changes,2020-11-01,2026-11-16
+symptom___mood_swings,Mood swings,2023-09-11,2026-11-16
+symptom___nightmares_trauma,Nightmares or trauma,2023-09-12,2026-11-16
+symptom___pborm,PBORM,2023-09-09,2026-11-16
+symptom___pem,Post-exertional malaise,2023-09-09,2026-11-16
+symptom___pics,PICS,2021-03-19,2026-11-16
+symptom___psorc,PSORC,2023-10-01,2026-11-16
+symptom___skin,Skin symptoms,2020-05-29,2026-11-16
+symptom___smell_taste,Loss of smell or taste,2020-05-28,2026-11-16
+symptom___sob,Shortness of breath,2020-05-28,2026-11-16
+symptom___sore_throat,Sore throat,2020-05-29,2026-11-16
+symptom___tingling_numb,Tingling or numbness,2023-09-12,2026-11-16
+symptom___tinnitus,Tinnitus,2020-10-31,2026-11-16
+symptom___vision,Vision changes,2020-11-02,2026-11-16

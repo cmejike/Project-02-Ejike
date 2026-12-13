@@ -60,7 +60,7 @@ add_panel_info <- function(lodes, show_n = TRUE) {
 }
 
 # ---- Version A: participants who reported the symptom at days 90-180 ---------
-# Their paths show resolution, persistence, recurrence, and dropout [B1].
+# Their paths show resolution, persistence, recurrence, and dropout.
 qualifying <- states |>
   filter(window == "Days 90-180", state == "Present") |>
   distinct(record_id, symptom)

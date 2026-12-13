@@ -9,23 +9,23 @@
 #         data/processed/resolution.csv       qualifying participant x symptom,
 #                                             with resolution timing per rule
 #
-# Definitions follow the Aim 1 decisions log (IDs in brackets):
-#   [A1/A2] index infection = first recorded onset (onset_num_derived == 1)
-#   [A3]    time zero = onset date = surveydate - days_from_infection
-#   [B1]    qualifying symptom = reported on >= 1 survey 90-180 days after onset
-#   [B3/B6] sustained resolution = absent on two consecutive answered surveys,
-#           the second >= MIN_GAP days after the first; first time it happens
-#   [F1]    lenient resolution = absent on one survey
-#   [D1]    follow-up censored at the last survey before a reinfection
-#   [B8]    symptoms not on a survey version are recoded as missing
+# Definitions match those planned for dissertation Aim 1:
+#   - index infection = first recorded onset (onset_num_derived == 1)
+#   - time zero = onset date = surveydate - days_from_infection
+#   - qualifying symptom = reported on >= 1 survey 90-180 days after onset
+#   - sustained resolution = absent on two consecutive answered surveys,
+#     the second >= MIN_GAP days after the first; first time it happens
+#   - lenient resolution = absent on one survey
+#   - follow-up censored at the last survey before a reinfection
+#   - symptoms not on a survey version are recoded as missing
 # =============================================================================
 
 library(tidyverse)
 library(here)
 
 # ---- Settings you can change -------------------------------------------------
-MIN_GAP <- 60          # [B3] days between the two symptom-free surveys (0 = no spacing rule)
-USE_INCOMPLETE <- TRUE # [F8] TRUE = use any survey with the item answered; FALSE = complete only
+MIN_GAP <- 60          # days between the two symptom-free surveys (0 = no spacing rule)
+USE_INCOMPLETE <- TRUE # TRUE = use any survey with the item answered; FALSE = complete only
 
 # Symptoms shown in Figure 2: five on the checklist since 2020, spanning slowest to
 # fastest to resolve in Figure 3
@@ -77,7 +77,7 @@ raw <- read_csv(here("data", "raw", "covhort_extract.csv"),
 symptom_cols <- names(raw)[startsWith(names(raw), "symptom___")]
 symptom_cols <- setdiff(symptom_cols, c("symptom___none", "symptom___other"))
 
-# ---- 2. Recode symptoms that were not asked as missing [B8] -----------------
+# ---- 2. Recode symptoms that were not asked as missing -----------------
 # The study team's recoding logic has not arrived yet. Until it does, two
 # proxies mark an item as "not asked":
 #   (a) the survey is dated before the first time anyone reported the item
@@ -96,7 +96,7 @@ item_form <- raw |>
   summarise(n_surveys = n(), n_reports = sum(value == 1, na.rm = TRUE), .groups = "drop") |>
   mutate(not_on_form = n_surveys >= 50 & n_reports == 0)
 
-# ---- 3. Participants and the index infection [A1-A3] -------------------------
+# ---- 3. Participants and the index infection -------------------------
 onset_dates <- raw |>
   filter(!is.na(onset_num_derived)) |>
   mutate(onset_date = surveydate - days_from_infection) |>
@@ -145,11 +145,11 @@ participants <- participants |>
       TRUE ~ NA_character_            # includes the 4 onsets dated 2019 (flagged for the study team)
     ),
     reinfection_date = onset_date_2,
-    # [D1] days from index onset to reinfection (NA if no reinfection)
+    # days from index onset to reinfection (NA if no reinfection)
     days_to_reinf = as.numeric(onset_date_2 - onset_date_1)
   )
 
-# ---- 4. Surveys after the index infection, censored at reinfection [D1] -----
+# ---- 4. Surveys after the index infection, censored at reinfection -----
 surveys_index <- raw |>
   filter(onset_num_derived == 1, days_from_infection >= 0) |>
   { \(d) if (USE_INCOMPLETE) d else filter(d, complete == 2) }() |>
@@ -194,7 +194,7 @@ window_of <- function(days) {
       labels = c(levels(WINDOWS$window), "After 548"))
 }
 
-# [B1] present in a window = reported on any survey in that window;
+# present in a window = reported on any survey in that window;
 # absent = every answered survey in the window reports it absent
 by_window <- focus |>
   mutate(window = window_of(days_from_infection)) |>
@@ -226,7 +226,7 @@ symptom_states <- cohort |>
   select(record_id, symptom, window, state)
 
 # ---- 6. Resolution timing (Figure 3) -----------------------------------------
-# For each participant x symptom that qualifies [B1], walk forward through the
+# For each participant x symptom that qualifies, walk forward through the
 # answered surveys after the first qualifying report and find the first time
 # each resolution rule is met. confirm_day = day the rule is first satisfied.
 find_resolution <- function(days, value, q_day, min_gap) {
@@ -280,7 +280,7 @@ write_csv(participants,   here("data", "processed", "participants.csv"))
 write_csv(surveys_index,  here("data", "processed", "surveys_index.csv"))
 write_csv(symptom_states, here("data", "processed", "symptom_states.csv"))
 write_csv(resolution,     here("data", "processed", "resolution.csv"))
-# First report date of each checklist item (stand-in for when it was added) [B8]
+# First report date of each checklist item (stand-in for when it was added)
 item_start |>
   mutate(stem = str_remove(item, "symptom___"),
          symptom = coalesce(SYMPTOM_LABELS[stem], stem),

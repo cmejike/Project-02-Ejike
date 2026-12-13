@@ -75,7 +75,7 @@ save_fig(fig1a, "fig1a_followup.png", width = 10, height = 4.2)
 
 # ---- Figure 1b: how many symptoms the checklist covered over time ------------
 # A step line: the number of checklist symptoms that could be reported by each
-# date. Start dates are the first date anyone reported the symptom [B8 stand-in].
+# date. Start dates are the first date anyone reported the symptom (stand-in).
 steps <- item_start |>
   count(item_start, name = "added") |>
   arrange(item_start) |>
